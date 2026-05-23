@@ -1,0 +1,12 @@
+/var/log/redis/*.log {
+    daily
+    rotate 365
+    maxage 365
+    missingok
+    notifempty
+    compress
+    dateext
+    dateformat -%Y%m%d
+    copytruncate
+    su redis redis
+}

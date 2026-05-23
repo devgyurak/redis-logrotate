@@ -1,0 +1,156 @@
+services:
+  redis-master:
+    build:
+      context: .
+      args:
+        REDIS_IMAGE: redis:${REDIS_VERSION:-8.6.3}
+    image: ${IMAGE_NAME:-redis-logrotate}:${REDIS_VERSION:-8.6.3}
+    container_name: redis-master
+    environment:
+      TZ: ${TZ:-Asia/Seoul}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+      REDIS_ANNOUNCE_HOST: ${REDIS_MASTER_ANNOUNCE_HOST:-}
+      REDIS_ANNOUNCE_PORT: ${REDIS_MASTER_ANNOUNCE_PORT:-6379}
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    ports:
+      - "${REDIS_MASTER_PORT:-6379}:6379"
+    volumes:
+      - redis-master-data:/data
+      - redis-master-logs:/var/log/redis
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  redis-replica:
+    build:
+      context: .
+      args:
+        REDIS_IMAGE: redis:${REDIS_VERSION:-8.6.3}
+    image: ${IMAGE_NAME:-redis-logrotate}:${REDIS_VERSION:-8.6.3}
+    container_name: redis-replica
+    environment:
+      TZ: ${TZ:-Asia/Seoul}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+      REDIS_REPLICAOF: ${REDIS_REPLICAOF:-redis-master}
+      REDIS_REPLICAOF_PORT: ${REDIS_REPLICAOF_PORT:-6379}
+      REDIS_ANNOUNCE_HOST: ${REDIS_REPLICA_ANNOUNCE_HOST:-}
+      REDIS_ANNOUNCE_PORT: ${REDIS_REPLICA_ANNOUNCE_PORT:-6379}
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    ports:
+      - "${REDIS_REPLICA_PORT:-6380}:6379"
+    volumes:
+      - redis-replica-data:/data
+      - redis-replica-logs:/var/log/redis
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  redis-sentinel-1:
+    build:
+      context: .
+      args:
+        REDIS_IMAGE: redis:${REDIS_VERSION:-8.6.3}
+    image: ${IMAGE_NAME:-redis-logrotate}:${REDIS_VERSION:-8.6.3}
+    container_name: redis-sentinel-1
+    environment:
+      TZ: ${TZ:-Asia/Seoul}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+      SENTINEL_MASTER_NAME: ${SENTINEL_MASTER_NAME:-mymaster}
+      SENTINEL_MASTER_HOST: ${SENTINEL_MASTER_HOST:-redis-master}
+      SENTINEL_MASTER_PORT: ${SENTINEL_MASTER_PORT:-6379}
+      SENTINEL_QUORUM: ${SENTINEL_QUORUM:-2}
+      SENTINEL_ANNOUNCE_HOST: ${REDIS_SENTINEL_1_ANNOUNCE_HOST:-}
+      SENTINEL_ANNOUNCE_PORT: ${REDIS_SENTINEL_1_ANNOUNCE_PORT:-26379}
+    command: ["redis-sentinel", "/data/sentinel.conf"]
+    ports:
+      - "${REDIS_SENTINEL_1_PORT:-26379}:26379"
+    volumes:
+      - redis-sentinel-1-data:/data
+      - redis-sentinel-1-logs:/var/log/redis
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -p 26379 ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  redis-sentinel-2:
+    build:
+      context: .
+      args:
+        REDIS_IMAGE: redis:${REDIS_VERSION:-8.6.3}
+    image: ${IMAGE_NAME:-redis-logrotate}:${REDIS_VERSION:-8.6.3}
+    container_name: redis-sentinel-2
+    environment:
+      TZ: ${TZ:-Asia/Seoul}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+      SENTINEL_MASTER_NAME: ${SENTINEL_MASTER_NAME:-mymaster}
+      SENTINEL_MASTER_HOST: ${SENTINEL_MASTER_HOST:-redis-master}
+      SENTINEL_MASTER_PORT: ${SENTINEL_MASTER_PORT:-6379}
+      SENTINEL_QUORUM: ${SENTINEL_QUORUM:-2}
+      SENTINEL_ANNOUNCE_HOST: ${REDIS_SENTINEL_2_ANNOUNCE_HOST:-}
+      SENTINEL_ANNOUNCE_PORT: ${REDIS_SENTINEL_2_ANNOUNCE_PORT:-26379}
+    command: ["redis-sentinel", "/data/sentinel.conf"]
+    ports:
+      - "${REDIS_SENTINEL_2_PORT:-26380}:26379"
+    volumes:
+      - redis-sentinel-2-data:/data
+      - redis-sentinel-2-logs:/var/log/redis
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -p 26379 ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  redis-sentinel-3:
+    build:
+      context: .
+      args:
+        REDIS_IMAGE: redis:${REDIS_VERSION:-8.6.3}
+    image: ${IMAGE_NAME:-redis-logrotate}:${REDIS_VERSION:-8.6.3}
+    container_name: redis-sentinel-3
+    environment:
+      TZ: ${TZ:-Asia/Seoul}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+      SENTINEL_MASTER_NAME: ${SENTINEL_MASTER_NAME:-mymaster}
+      SENTINEL_MASTER_HOST: ${SENTINEL_MASTER_HOST:-redis-master}
+      SENTINEL_MASTER_PORT: ${SENTINEL_MASTER_PORT:-6379}
+      SENTINEL_QUORUM: ${SENTINEL_QUORUM:-2}
+      SENTINEL_ANNOUNCE_HOST: ${REDIS_SENTINEL_3_ANNOUNCE_HOST:-}
+      SENTINEL_ANNOUNCE_PORT: ${REDIS_SENTINEL_3_ANNOUNCE_PORT:-26379}
+    command: ["redis-sentinel", "/data/sentinel.conf"]
+    ports:
+      - "${REDIS_SENTINEL_3_PORT:-26381}:26379"
+    volumes:
+      - redis-sentinel-3-data:/data
+      - redis-sentinel-3-logs:/var/log/redis
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -p 26379 ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  redis-master-data:
+  redis-master-logs:
+  redis-replica-data:
+  redis-replica-logs:
+  redis-sentinel-1-data:
+  redis-sentinel-1-logs:
+  redis-sentinel-2-data:
+  redis-sentinel-2-logs:
+  redis-sentinel-3-data:
+  redis-sentinel-3-logs:
