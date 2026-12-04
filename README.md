@@ -1,8 +1,10 @@
 # Redis Logrotate
 
-Redis 공식 기본 Docker 이미지를 기반으로 Redis 로그 파일을 매일 00:00에 압축 로테이션하고, 365일이 지난 압축 로그를 삭제하는 구성입니다.
+Redis 공식 기본 Docker 이미지를 기반으로 Redis 로그 파일을 매일 00:00에 압축 로테이션하고, 365일이 지난 압축 로그를 삭제하는 구성입니다. master/replica + Sentinel 구성과 단독(standalone) 실행을 모두 지원합니다.
 
-기본 Redis 이미지는 `redis:8.6.3`이며, `.env`의 `REDIS_VERSION`으로 변경할 수 있습니다.
+기본 Redis 이미지는 `redis:8.2.11`이며, `.env`의 `REDIS_VERSION`으로 변경할 수 있습니다.
+
+`8.2`는 Redis Open Source의 Extended(장기 지원) 릴리스로, 보안/치명적 버그 수정이 2030-09-01까지 제공됩니다. `8.4`, `8.6`, `8.8` 등 중간 minor 버전은 다음 minor 출시 후 6개월만 지원됩니다. ([Redis 버전 정책](https://redis.io/docs/latest/operate/oss_and_stack/install/version-mgmt/))
 
 ## 실행
 
@@ -14,8 +16,8 @@ docker compose up -d --build
 
 ## 동작 방식
 
-- 베이스 이미지: `redis:8.6.3` (`REDIS_VERSION`으로 변경 가능)
-- 로컬 이미지 태그: `redis-logrotate:8.6.3`
+- 베이스 이미지: `redis:8.2.11` (`REDIS_VERSION`으로 변경 가능)
+- 로컬 이미지 태그: `redis-logrotate:8.2.11`
 - `redis-master` 1개, `redis-replica` 1개, `redis-sentinel` 3개로 실행됩니다.
 - Sentinel은 `mymaster`라는 이름으로 master를 감시하며 quorum은 `2`입니다.
 - Redis 로그는 각 컨테이너의 `/var/log/redis/redis-server.log`에 기록됩니다.
@@ -28,12 +30,52 @@ docker compose up -d --build
 - Redis와 Sentinel 모두 healthcheck가 설정되어 있습니다.
 - Sentinel은 Sentinel 간 통신을 위해 자체 인증 없이 `26379` 포트를 엽니다. Redis 데이터 노드는 `REDIS_PASSWORD` 인증을 필수로 사용합니다.
 
+## 단독(standalone) 실행: replica/Sentinel 없이 logrotate만 사용
+
+`REDIS_REPLICAOF`를 지정하지 않으면 replica 설정 없이 단독 master로 실행됩니다. Sentinel도 띄우지 않으면 됩니다.
+
+`docker run` 예시:
+
+```sh
+docker run -d --name redis \
+  --restart unless-stopped \
+  -p 6379:6379 \
+  -e TZ=Asia/Seoul \
+  -e REDIS_PASSWORD=<change-this-password> \
+  -v redis-data:/data \
+  -v redis-logs:/var/log/redis \
+  <DOCKERHUB_USERNAME>/redis-logrotate:8.2.11
+```
+
+Compose 예시:
+
+```yaml
+services:
+  redis:
+    image: <DOCKERHUB_USERNAME>/redis-logrotate:8.2.11
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Seoul
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+      - redis-logs:/var/log/redis
+
+volumes:
+  redis-data:
+  redis-logs:
+```
+
+`REDIS_PASSWORD`는 단독 실행에서도 필수입니다. 로그 정책(매일 00:00 gzip, 365일 보관)은 동일하게 적용됩니다.
+
 ## 설정 변경
 
 다른 Redis 공식 버전을 사용하려면 `.env`에서 변경합니다.
 
 ```env
-REDIS_VERSION=8.6.3
+REDIS_VERSION=8.2.11
 ```
 
 로컬 이미지 이름을 바꾸려면 `IMAGE_NAME`을 변경합니다.
@@ -149,10 +191,10 @@ GitHub 저장소의 `Settings > Secrets and variables > Actions`에 아래 시�
 - `DOCKERHUB_USERNAME`: Docker Hub 사용자명
 - `DOCKERHUB_TOKEN`: Docker Hub Access Token
 
-Redis 버전을 바꿔 배포하려면 GitHub Actions variable에 아래 값을 등록하거나 수정하세요. 없으면 기본값 `8.6.3`을 사용합니다.
+Redis 버전을 바꿔 배포하려면 GitHub Actions variable에 아래 값을 등록하거나 수정하세요. 없으면 기본값 `8.2.11`을 사용합니다.
 
 ```text
-REDIS_VERSION=8.6.3
+REDIS_VERSION=8.2.11
 ```
 
 기본 Docker Hub 이미지 이름은 아래와 같습니다.
@@ -163,5 +205,12 @@ DOCKERHUB_USERNAME/redis-logrotate
 
 push되는 태그는 Redis 버전과 커밋 SHA 기준으로 생성됩니다.
 
-- `8.6.3`
+- `8.2.11`
 - `sha-<커밋 SHA>`
+
+## 운영 주의 사항
+
+- `8.6.x` 이상에서 저장한 데이터(`dump.rdb`, RDB 형식 v13)는 `8.2.x`에서 읽을 수 없습니다. `8.6.3` 이미지로 운영하던 서버를 `8.2.11`로 바꾸면 `Can't handle RDB format version 13` 오류로 기동에 실패합니다.
+  - 캐시 용도처럼 데이터를 버려도 되면 data 볼륨을 비우고 다시 실행하세요.
+  - 데이터를 유지해야 하면 애플리케이션에서 다시 적재하거나, `8.6` 이상 버전을 계속 사용하세요.
+- Sentinel failover 후 원래 master를 다시 띄우면 약 10~15초 동안 master로 떠 있다가 Sentinel에 의해 replica로 전환됩니다. 클라이언트는 Sentinel을 통해 master 주소를 조회해야 합니다.

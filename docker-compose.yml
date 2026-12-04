@@ -3,8 +3,8 @@ services:
     build:
       context: .
       args:
-        REDIS_IMAGE: redis:${REDIS_VERSION:-8.6.3}
-    image: ${IMAGE_NAME:-redis-logrotate}:${REDIS_VERSION:-8.6.3}
+        REDIS_IMAGE: redis:${REDIS_VERSION:-8.2.11}
+    image: ${IMAGE_NAME:-redis-logrotate}:${REDIS_VERSION:-8.2.11}
     container_name: redis-master
     environment:
       TZ: ${TZ:-Asia/Seoul}
@@ -29,8 +29,8 @@ services:
     build:
       context: .
       args:
-        REDIS_IMAGE: redis:${REDIS_VERSION:-8.6.3}
-    image: ${IMAGE_NAME:-redis-logrotate}:${REDIS_VERSION:-8.6.3}
+        REDIS_IMAGE: redis:${REDIS_VERSION:-8.2.11}
+    image: ${IMAGE_NAME:-redis-logrotate}:${REDIS_VERSION:-8.2.11}
     container_name: redis-replica
     environment:
       TZ: ${TZ:-Asia/Seoul}
@@ -57,8 +57,8 @@ services:
     build:
       context: .
       args:
-        REDIS_IMAGE: redis:${REDIS_VERSION:-8.6.3}
-    image: ${IMAGE_NAME:-redis-logrotate}:${REDIS_VERSION:-8.6.3}
+        REDIS_IMAGE: redis:${REDIS_VERSION:-8.2.11}
+    image: ${IMAGE_NAME:-redis-logrotate}:${REDIS_VERSION:-8.2.11}
     container_name: redis-sentinel-1
     environment:
       TZ: ${TZ:-Asia/Seoul}
@@ -87,8 +87,8 @@ services:
     build:
       context: .
       args:
-        REDIS_IMAGE: redis:${REDIS_VERSION:-8.6.3}
-    image: ${IMAGE_NAME:-redis-logrotate}:${REDIS_VERSION:-8.6.3}
+        REDIS_IMAGE: redis:${REDIS_VERSION:-8.2.11}
+    image: ${IMAGE_NAME:-redis-logrotate}:${REDIS_VERSION:-8.2.11}
     container_name: redis-sentinel-2
     environment:
       TZ: ${TZ:-Asia/Seoul}
@@ -117,8 +117,8 @@ services:
     build:
       context: .
       args:
-        REDIS_IMAGE: redis:${REDIS_VERSION:-8.6.3}
-    image: ${IMAGE_NAME:-redis-logrotate}:${REDIS_VERSION:-8.6.3}
+        REDIS_IMAGE: redis:${REDIS_VERSION:-8.2.11}
+    image: ${IMAGE_NAME:-redis-logrotate}:${REDIS_VERSION:-8.2.11}
     container_name: redis-sentinel-3
     environment:
       TZ: ${TZ:-Asia/Seoul}

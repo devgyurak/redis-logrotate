@@ -8,7 +8,7 @@ on:
 
 env:
   IMAGE_NAME: ${{ secrets.DOCKERHUB_USERNAME }}/redis-logrotate
-  REDIS_VERSION: ${{ vars.REDIS_VERSION || '8.6.3' }}
+  REDIS_VERSION: ${{ vars.REDIS_VERSION || '8.2.11' }}
 
 jobs:
   docker:
